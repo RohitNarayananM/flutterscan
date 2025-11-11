@@ -1,0 +1,271 @@
+rules:
+  - id: debug-mode-enabled
+    patterns:
+      - pattern: |
+          if (kDebugMode) {
+            ...
+          }
+    languages: [dart]
+    message: "❌ Debug mode check detected. Ensure debug features are disabled in release builds."
+    severity: MEDIUM
+    metadata:
+      category: security
+      technology: flutter
+      owasp: "M8-Security-Misconfiguration"
+      confidence: MEDIUM
+      impact: MEDIUM
+      likelihood: HIGH
+      cwe_id: "CWE-489"
+      remediation: "Ensure that all debugging code and features are completely removed or disabled in production builds."
+      references:
+        - https://owasp.org/www-project-mobile-top-10/2016-risks/m8-security-misconfiguration
+
+  - id: exported-file-provider
+    pattern: |
+      class $PROVIDER extends FileProvider {
+        @override
+        String get authority => "...";
+
+        @override
+        String get path => "/";
+      }
+    languages: [dart]
+    message: "❌ File provider exposes root path. Restrict access to specific directories only."
+    severity: HIGH
+    metadata:
+      category: security
+      technology: flutter
+      owasp: "M8-Security-Misconfiguration"
+      confidence: HIGH
+      impact: HIGH
+      likelihood: MEDIUM
+      cwe_id: "CWE-732"
+      remediation: "Configure file providers to expose only specific, necessary directories. Avoid exposing the root path or other sensitive locations."
+      references:
+        - https://developer.android.com/reference/androidx/core/content/FileProvider
+
+  - id: world-readable-file-permissions
+    pattern: |
+      await File("...").create(recursive: true);
+      await File("...").setMode(0o666);
+    languages: [dart]
+    message: "❌ World-readable file permissions detected. Use restrictive permissions (600 or 700)."
+    severity: MEDIUM
+    metadata:
+      category: security
+      technology: flutter
+      owasp: "M8-Security-Misconfiguration"
+      confidence: HIGH
+      impact: MEDIUM
+      likelihood: MEDIUM
+      cwe_id: "CWE-732"
+      remediation: "Set file permissions to be as restrictive as possible. Avoid using world-readable or world-writable permissions."
+      references:
+        - https://cwe.mitre.org/data/definitions/732.html
+
+  - id: insecure-file-storage
+    pattern: |
+      final file = File("${Directory.systemTemp.path}/...");
+      await file.writeAsString("...");
+    languages: [dart]
+    message: "⚠️ Storing sensitive data in system temp directory. Use app-specific secure storage."
+    severity: MEDIUM
+    metadata:
+      category: security
+      technology: flutter
+      owasp: "M8-Security-Misconfiguration"
+      confidence: MEDIUM
+      impact: MEDIUM
+      likelihood: HIGH
+      cwe_id: "CWE-922"
+      remediation: "Do not store sensitive information in temporary or publicly accessible directories. Use secure storage mechanisms provided by the platform."
+      references:
+        - https://cwe.mitre.org/data/definitions/922.html
+
+  # Scenario #4: Exported activity and routing exposure
+  - id: exported-activity
+    pattern: |
+      class $ACTIVITY extends StatefulWidget {
+        @override
+        Widget build(BuildContext context) {
+          return Scaffold(
+            appBar: AppBar(title: Text("...")),
+            body: ...
+          );
+        }
+      }
+    languages: [dart]
+    message: "⚠️ Activity may be exported. Ensure internal activities are not accessible to other apps."
+    severity: LOW
+    metadata:
+      category: security
+      technology: flutter
+      owasp: "M8-Security-Misconfiguration"
+      confidence: LOW
+      impact: MEDIUM
+      likelihood: MEDIUM
+      cwe_id: "CWE-926"
+      remediation: "Explicitly set the `android:exported` attribute for all activities, services, and broadcast receivers in the AndroidManifest.xml. Set it to 'false' unless the component is intended to be accessible by other applications."
+      references:
+        - https://developer.android.com/guide/topics/manifest/activity-element#exported
+
+  - id: deep-link-exposure
+    pattern: |
+      MaterialApp(
+        ...
+        onGenerateRoute: (settings) {
+          return MaterialPageRoute(
+            builder: (context) => $WIDGET(),
+          );
+        },
+      )
+    languages: [dart]
+    message: "⚠️ Deep link routing detected. Validate and sanitize all incoming deep link parameters."
+    severity: HIGH
+    metadata:
+      category: security
+      technology: flutter
+      owasp: "M8-Security-Misconfiguration"
+      confidence: MEDIUM
+      impact: HIGH
+      likelihood: MEDIUM
+      cwe_id: "CWE-939"
+      remediation: "Validate and sanitize all data received from incoming deep links. Implement proper authorization checks to prevent unauthorized access to protected content."
+      references:
+        - https://owasp.org/www-project-mobile-top-10/2016-risks/m8-security-misconfiguration
+
+  # Scenario #5: Unnecessary or dangerous permissions
+  - id: excessive-permissions
+    pattern-regex: |
+      android:permission="android\.permission\.(READ_CONTACTS|READ_CALL_LOG|READ_PHONE_STATE|ACCESS_FINE_LOCATION|CAMERA|RECORD_AUDIO|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)"
+    languages: [xml]
+    paths:
+      include:
+        - "**/AndroidManifest.xml"
+    message: "⚠️ Excessive permissions requested. Only request permissions essential for core functionality."
+    severity: LOW
+    metadata:
+      category: security
+      technology: android
+      owasp: "M8-Security-Misconfiguration"
+      confidence: HIGH
+      impact: LOW
+      likelihood: HIGH
+      cwe_id: "CWE-272"
+      remediation: "Follow the principle of least privilege. Only request permissions that are absolutely necessary for your application's functionality."
+      references:
+        - https://cwe.mitre.org/data/definitions/272.html
+
+  - id: dangerous-permissions
+    pattern-regex: |
+      android:permission="android\.permission\.(SYSTEM_ALERT_WINDOW|WRITE_SETTINGS|REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)"
+    languages: [xml]
+    paths:
+      include:
+        - "**/AndroidManifest.xml"
+    message: "❌ Dangerous permissions detected. These permissions can be exploited by malicious apps."
+    severity: HIGH
+    metadata:
+      category: security
+      technology: android
+      owasp: "M8-Security-Misconfiguration"
+      confidence: HIGH
+      impact: HIGH
+      likelihood: MEDIUM
+      cwe_id: "CWE-250"
+      remediation: "Avoid requesting dangerous permissions unless absolutely necessary. Be aware of the security implications of these permissions."
+      references:
+        - https://developer.android.com/guide/topics/permissions/overview#dangerous-permissions
+
+  - id: permission-request-check
+    pattern: |
+      PermissionHandler().requestPermissions([
+        Permission.contacts,
+        Permission.location,
+        Permission.camera,
+        Permission.microphone,
+      ]);
+    languages: [dart]
+    message: "⚠️ Multiple sensitive permissions requested. Ensure each permission is justified for app functionality."
+    severity: LOW
+    metadata:
+      category: security
+      technology: flutter
+      owasp: "M8-Security-Misconfiguration"
+      confidence: MEDIUM
+      impact: LOW
+      likelihood: HIGH
+      cwe_id: "CWE-272"
+      remediation: "Request permissions contextually and only when needed. Provide clear explanations to the user about why the permission is required."
+      references:
+        - https://developer.android.com/training/permissions/requesting
+
+  # Scenario #6: Debug prints and logging
+  - id: insecure-logging
+    patterns:
+      - pattern-either:
+          - pattern: print($MSG);
+          - pattern: debugPrint($MSG);
+          - pattern: logger.$METHOD($MSG);
+      - metavariable-regex:
+          metavariable: $MSG
+          regex: "(?i)(token|secret|password|auth|jwt|api[_-]?key)"
+      - pattern-not-inside: |
+          if (kDebugMode) {
+            ...
+          }
+    languages: [dart]
+    message: "❌ Sensitive information logged. Remove debug prints and ensure no sensitive data is logged."
+    severity: MEDIUM
+    metadata:
+      category: security
+      technology: flutter
+      owasp: "M8-Security-Misconfiguration"
+      confidence: LOW
+      impact: MEDIUM
+      likelihood: HIGH
+      cwe_id: "CWE-532"
+      remediation: "Do not log sensitive information. Review and remove all logs that may contain private user data, tokens, or credentials before releasing the application."
+      references:
+        - https://cwe.mitre.org/data/definitions/532.html
+
+  # Scenario #8: Manifest misconfigurations
+  - id: allowbackup-enabled
+    pattern-regex: 'android:allowBackup="true"'
+    languages: [xml]
+    paths:
+      include:
+        - "**/AndroidManifest.xml"
+    message: "⚠️ Backup enabled. Consider disabling backup for sensitive apps or implementing proper backup encryption."
+    severity: MEDIUM
+    metadata:
+      category: security
+      technology: android
+      owasp: "M8-Security-Misconfiguration"
+      confidence: HIGH
+      impact: MEDIUM
+      likelihood: HIGH
+      cwe_id: "CWE-538"
+      remediation: 'For applications that handle sensitive information, disable backups by setting `android:allowBackup="false"` in the AndroidManifest.xml.'
+      references:
+        - https://developer.android.com/guide/topics/data/autobackup#EnablingAutoBackup
+
+  - id: cleartext-traffic-allowed
+    pattern-regex: 'android:usesCleartextTraffic="true"'
+    languages: [xml]
+    paths:
+      include:
+        - "**/AndroidManifest.xml"
+    message: "❌ Cleartext traffic allowed. Disable cleartext traffic to enforce HTTPS-only communication."
+    severity: CRITICAL
+    metadata:
+      category: security
+      technology: android
+      owasp: "M8-Security-Misconfiguration"
+      confidence: HIGH
+      impact: HIGH
+      likelihood: HIGH
+      cwe_id: "CWE-319"
+      remediation: 'Disable cleartext traffic by setting `android:usesCleartextTraffic="false"` in the AndroidManifest.xml to enforce the use of HTTPS.'
+      references:
+        - https://developer.android.com/training/articles/security-config#CleartextTrafficPermitted

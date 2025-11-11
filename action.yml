@@ -1,0 +1,76 @@
+name: "Flutterscan Security Scan"
+description: "Runs Flutterscan to perform security analysis on Flutter/Dart projects and comments on PRs."
+inputs:
+  input_path:
+    description: "Input path to scan (file or directory). Relative to repository root."
+    required: false
+    default: "."
+  output_file:
+    description: "File to write the GitHub comment output to."
+    required: false
+    default: "flutterscan_results.md"
+outputs:
+  scan_output_file:
+    description: "The path to the file containing the scan results in GitHub comment format."
+    value: ${{ inputs.output_file }}
+runs:
+  using: "composite"
+  steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Install Opengrep
+      shell: bash
+      run: curl -fsSL https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh | bash
+
+    - name: Download flutterscan release binary
+      shell: bash
+      run: |
+        set -euo pipefail
+        OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
+        ARCH="$(uname -m)"
+        case "$ARCH" in
+          x86_64) ARCH=amd64 ;;
+          aarch64) ARCH=arm64 ;;
+          arm64) ARCH=arm64 ;;
+        esac
+        # Map darwin/linux/windows
+        case "$OS" in
+          darwin) GOOS=darwin ;;
+          linux)  GOOS=linux ;;
+          msys*|cygwin*|mingw*|windows) GOOS=windows ;;
+          *) GOOS=linux ;;
+        esac
+        RELEASE_TAG=$(curl -s https://api.github.com/repos/RohitNarayananM/flutterscan/releases/latest | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+        ASSET="flutterscan-${GOOS}-${ARCH}"
+        if [ "$GOOS" = "windows" ]; then ASSET="${ASSET}.exe"; fi
+        URL="https://github.com/RohitNarayananM/flutterscan/releases/download/${RELEASE_TAG}/${ASSET}"
+        DEST="$RUNNER_TEMP/flutterscan"
+        if [ "$GOOS" = "windows" ]; then DEST="$RUNNER_TEMP/flutterscan.exe"; fi
+        echo "Downloading $URL -> $DEST"
+        curl -fsSL "$URL" -o "$DEST"
+        chmod +x "$DEST" || true
+        echo "FLUTTERSCAN_BIN=$DEST" >> "$GITHUB_ENV"
+
+    - name: Run Flutterscan Analysis
+      shell: bash
+      env:
+        OUTPUT_FILE: ${{ inputs.output_file }}
+        INPUT_PATH: ${{ github.workspace }}/${{ inputs.input_path }}
+      run: |
+        set -euo pipefail
+        RULES_DIR="${{ github.workspace }}/flutter-rules"
+        if [ ! -d "$RULES_DIR" ]; then
+          RULES_DIR="${{ github.action_path }}/flutter-rules"
+        fi
+        "${FLUTTERSCAN_BIN}" \
+          --output-github-comment "$OUTPUT_FILE" \
+          -i "$INPUT_PATH" \
+          -r "$RULES_DIR" \
+          -q
+
+    - name: Create or Update PR Comment
+      uses: peter-evans/create-or-update-comment@v3
+      with:
+        issue-number: ${{ github.event.pull_request.number }}
+        body-path: ${{ inputs.output_file }}

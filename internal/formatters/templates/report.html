@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlutterScan Security Report</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-dart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-xml.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'dark-bg': '#000000',
+                        'card-bg': '#1a1a1a',
+                        'card-border': '#2a2a2a',
+                        'text-primary': '#f5f5f5',
+                        'text-secondary': '#a0a0a0',
+                        'text-muted': '#666666',
+                        'red-primary': '#ef4444',
+                        'red-secondary': '#dc2626',
+                        'accent-orange': '#f97316',
+                        'accent-yellow': '#eab308',
+                        'accent-green': '#22c55e',
+                        'accent-blue': '#3b82f6',
+                        'accent-purple': '#8b5cf6'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .dropdown-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .dropdown-open .dropdown-content {
+            max-height: 2000px;
+            transition: max-height 0.3s ease-in;
+        }
+        .dropdown-icon {
+            transform: rotate(0deg);
+            transition: transform 0.3s ease;
+        }
+        .dropdown-open .dropdown-icon {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body class="bg-dark-bg text-text-primary min-h-screen">
+    <!-- Header -->
+    <header class="bg-card-bg border-b border-card-border px-6 py-6">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="w-10 h-10 bg-gradient-to-br from-red-primary to-red-secondary rounded-lg flex items-center justify-center shadow-lg">
+                    <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 1L5 6v4a8.966 8.966 0 006 8.484A8.966 8.966 0 0017 10V6l-5-5H10z" clip-rule="evenodd"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-text-primary">FlutterScan</h1>
+                    <p class="text-sm text-text-secondary">Security Analysis Report</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <p class="text-sm text-text-muted">Generated</p>
+                <p class="font-medium text-text-secondary">{{.Timestamp}}</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-6 py-8">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-card-bg border border-card-border rounded-xl p-6 hover:border-gray-600 transition-all duration-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-text-muted mb-2">Total Issues</p>
+                        <p class="text-3xl font-bold text-text-primary">{{len .Results}}</p>
+                    </div>
+                    <div class="w-12 h-12 bg-accent-blue/20 rounded-xl flex items-center justify-center">
+                        <svg class="w-6 h-6 text-accent-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            {{$criticalCount := countBySeverity .Results "critical"}}
+            <div class="bg-card-bg border border-card-border rounded-xl p-6 hover:border-red-primary/50 transition-all duration-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-text-muted mb-2">Critical</p>
+                        <p class="text-3xl font-bold text-red-primary">{{$criticalCount}}</p>
+                    </div>
+                    <div class="w-12 h-12 bg-red-primary/20 rounded-xl flex items-center justify-center">
+                        <svg class="w-6 h-6 text-red-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            {{$highCount := countBySeverity .Results "high"}}
+            <div class="bg-card-bg border border-card-border rounded-xl p-6 hover:border-accent-orange/50 transition-all duration-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-text-muted mb-2">High Risk</p>
+                        <p class="text-3xl font-bold text-accent-orange">{{$highCount}}</p>
+                    </div>
+                    <div class="w-12 h-12 bg-accent-orange/20 rounded-xl flex items-center justify-center">
+                        <svg class="w-6 h-6 text-accent-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-card-bg border border-card-border rounded-xl p-6 hover:border-accent-green/50 transition-all duration-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-text-muted mb-2">Files Scanned</p>
+                        <p class="text-3xl font-bold text-accent-green">{{len .Paths.Scanned}}</p>
+                    </div>
+                    <div class="w-12 h-12 bg-accent-green/20 rounded-xl flex items-center justify-center">
+                        <svg class="w-6 h-6 text-accent-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Severity Distribution Chart -->
+            <div class="bg-card-bg border border-card-border rounded-xl p-6">
+                <h3 class="text-lg font-semibold text-text-primary mb-4">Risk Distribution</h3>
+                <div class="h-64">
+                    <canvas id="severityChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Category Distribution Chart -->
+            <div class="bg-card-bg border border-card-border rounded-xl p-6">
+                <h3 class="text-lg font-semibold text-text-primary mb-4">Vulnerability Categories</h3>
+                <div class="h-64">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Filters Section -->
+        <div class="bg-card-bg border border-card-border rounded-xl p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-text-primary">Filters</h3>
+                <button onclick="clearAllFilters()" class="text-sm text-accent-blue hover:text-white transition-colors">Clear All</button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Severity Filter -->
+                <div>
+                    <label class="text-sm font-medium text-text-secondary mb-2 block">Severity</label>
+                    <select id="severityFilter" onchange="applyFilters()" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-text-primary text-sm focus:border-red-primary focus:outline-none">
+                        <option value="">All Severities</option>
+                        <option value="CRITICAL">Critical</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                        <option value="WARNING">Warning</option>
+                        <option value="INFO">Info</option>
+                    </select>
+                </div>
+
+                <!-- Category Filter -->
+                <div>
+                    <label class="text-sm font-medium text-text-secondary mb-2 block">Category</label>
+                    <select id="categoryFilter" onchange="applyFilters()" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-text-primary text-sm focus:border-red-primary focus:outline-none">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+
+                <!-- File Type Filter -->
+                <div>
+                    <label class="text-sm font-medium text-text-secondary mb-2 block">File Type</label>
+                    <select id="fileTypeFilter" onchange="applyFilters()" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-text-primary text-sm focus:border-red-primary focus:outline-none">
+                        <option value="">All Files</option>
+                    </select>
+                </div>
+
+                <!-- Search -->
+                <div>
+                    <label class="text-sm font-medium text-text-secondary mb-2 block">Search</label>
+                    <input type="text" id="searchFilter" placeholder="Search vulnerabilities..." onkeyup="applyFilters()" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-text-primary text-sm focus:border-red-primary focus:outline-none placeholder-text-muted">
+                </div>
+            </div>
+
+            <!-- Quick Filters -->
+            <div class="mt-4 pt-4 border-t border-card-border">
+                <label class="text-sm font-medium text-text-secondary mb-3 block">Quick Filters</label>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="quickFilter('critical')" class="px-3 py-1 bg-red-primary/20 hover:bg-red-primary text-red-primary hover:text-white border border-red-primary/30 rounded-full text-xs transition-colors">
+                        Critical Only
+                    </button>
+                    <button onclick="quickFilter('high-critical')" class="px-3 py-1 bg-accent-orange/20 hover:bg-accent-orange text-accent-orange hover:text-white border border-accent-orange/30 rounded-full text-xs transition-colors">
+                        High Risk+
+                    </button>
+                    <button onclick="quickFilter('has-cvss')" class="px-3 py-1 bg-accent-blue/20 hover:bg-accent-blue text-accent-blue hover:text-white border border-accent-blue/30 rounded-full text-xs transition-colors">
+                        Has CVSS Score
+                    </button>
+                    <button onclick="quickFilter('dart-files')" class="px-3 py-1 bg-accent-purple/20 hover:bg-accent-purple text-accent-purple hover:text-white border border-accent-purple/30 rounded-full text-xs transition-colors">
+                        Dart Files
+                    </button>
+                    <button onclick="quickFilter('has-remediation')" class="px-3 py-1 bg-accent-green/20 hover:bg-accent-green text-accent-green hover:text-white border border-accent-green/30 rounded-full text-xs transition-colors">
+                        Has Fix
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Counter -->
+            <div class="mt-4 pt-4 border-t border-card-border">
+                <p class="text-sm text-text-secondary">
+                    Showing <span id="filteredCount" class="text-text-primary font-semibold">{{len .Results}}</span> of <span class="text-text-primary font-semibold">{{len .Results}}</span> vulnerabilities
+                </p>
+            </div>
+        </div>
+
+        <!-- Findings List -->
+        <div class="bg-card-bg border border-card-border rounded-xl overflow-hidden">
+            <div class="px-6 py-5 border-b border-card-border">
+                <h2 class="text-xl font-semibold text-text-primary">Security Vulnerabilities</h2>
+                <p class="text-sm text-text-secondary mt-1">Click on each vulnerability to view detailed information</p>
+            </div>
+
+            <div class="divide-y divide-card-border" id="vulnerabilityList">
+                {{range $index, $finding := .Results}}
+                <div class="vulnerability-item item-{{$index}} cursor-pointer" 
+                data-severity="{{$finding.Extra.Severity}}"
+                data-category="{{$finding.Extra.Metadata.Category}}"
+                data-file-type="{{getLanguageFromPath $finding.Path}}"
+                data-search-terms="{{$finding.Extra.Message}}"
+                data-CVSS="{{$finding.Extra.Metadata.CVSSScore}}"
+                data-remediation="{{$finding.Extra.Metadata.Remediation}}"
+                onclick="toggleDropdown({{$index}})"
+                >
+                    <!-- Summary Row -->
+                    <div class="p-6 hover:bg-gray-800/20 transition-all duration-200">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-4 flex-1">
+                                {{$severity := lower $finding.Extra.Severity}}
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold
+                                    {{if eq $severity "critical"}}bg-red-primary text-white{{end}}
+                                    {{if eq $severity "high"}}bg-accent-orange text-white{{end}}
+                                    {{if eq $severity "medium"}}bg-accent-yellow text-black{{end}}
+                                    {{if eq $severity "low"}}bg-accent-green text-white{{end}}
+                                    {{if eq $severity "info"}}bg-accent-blue text-white{{end}}">
+                                    {{title $finding.Extra.Severity}}
+                                </span>
+                                
+                                <div class="flex-1">
+                                    <h3 class="text-lg font-medium text-text-primary mb-1">{{$finding.Extra.Message}}</h3>
+                                    <div class="flex items-center space-x-4 text-sm text-text-secondary">
+                                        <span class="flex items-center">
+                                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                                            </svg>
+                                            {{trimPath $finding.Path}}
+                                        </span>
+                                        <span class="flex items-center">
+                                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a.997.997 0 01-1.414 0l-7-7A1.997 1.997 0 013 12V7a4 4 0 014-4z"/>
+                                            </svg>
+                                            Line {{$finding.Start.Line}}:{{$finding.Start.Col}}
+                                        </span>
+                                        {{if $finding.Extra.Metadata.Category}}
+                                        <span class="px-2 py-1 bg-gray-700 rounded text-xs">{{$finding.Extra.Metadata.Category}}</span>
+                                        {{end}}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-3">
+                                <span class="text-xs text-text-muted bg-gray-700 px-2 py-1 rounded font-mono">{{$finding.CheckID}}</span>
+                                <svg class="w-5 h-5 text-text-secondary dropdown-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Content (Hidden by default) -->
+                    <div class="dropdown-content">
+                        <div class="px-6 pb-6">
+                            <div class="border-t border-card-border pt-6">
+                                
+                                <!-- Detailed Metadata Grid -->
+                                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
+                                    {{if $finding.Extra.Metadata.CVSSScore}}
+                                    <div class="bg-gray-800/50 border border-gray-700 rounded-lg p-3">
+                                        <div class="text-text-muted text-xs mb-1">CVSS Score</div>
+                                        <div class="text-text-primary font-semibold">{{$finding.Extra.Metadata.CVSSScore}}</div>
+                                    </div>
+                                    {{end}}
+                                    {{if $finding.Extra.Metadata.CWEID}}
+                                    <div class="bg-gray-800/50 border border-gray-700 rounded-lg p-3">
+                                        <div class="text-text-muted text-xs mb-1">CWE ID</div>
+                                        <div class="text-red-primary font-semibold">{{$finding.Extra.Metadata.CWEID}}</div>
+                                    </div>
+                                    {{end}}
+                                    {{if $finding.Extra.Metadata.Confidence}}
+                                    <div class="bg-gray-800/50 border border-gray-700 rounded-lg p-3">
+                                        <div class="text-text-muted text-xs mb-1">Confidence</div>
+                                        <div class="text-accent-blue font-semibold">{{title $finding.Extra.Metadata.Confidence}}</div>
+                                    </div>
+                                    {{end}}
+                                    {{if $finding.Extra.Metadata.Impact}}
+                                    <div class="bg-gray-800/50 border border-gray-700 rounded-lg p-3">
+                                        <div class="text-text-muted text-xs mb-1">Impact</div>
+                                        <div class="text-accent-orange font-semibold">{{title $finding.Extra.Metadata.Impact}}</div>
+                                    </div>
+                                    {{end}}
+                                    {{if $finding.Extra.Metadata.OWASP}}
+                                    <div class="bg-gray-800/50 border border-gray-700 rounded-lg p-3">
+                                        <div class="text-text-muted text-xs mb-1">OWASP</div>
+                                        <div class="text-accent-purple font-semibold">{{$finding.Extra.Metadata.OWASP}}</div>
+                                    </div>
+                                    {{end}}
+                                </div>
+
+                                {{if $finding.Extra.Lines}}
+                                <!-- Code Context -->
+                                <div class="mb-6">
+                                    <h4 class="text-sm font-medium text-text-secondary mb-3 flex items-center">
+                                        <svg class="w-4 h-4 mr-2 text-red-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                                        </svg>
+                                        Vulnerable Code
+                                    </h4>
+                                    <div class="bg-gray-900 border border-gray-700 rounded-lg overflow-hidden">
+                                        <div class="bg-gray-800 px-4 py-2 border-b border-gray-700 flex items-center justify-between">
+                                            <span class="text-xs text-text-muted">{{getFileExtension $finding.Path}} • Line {{$finding.Start.Line}}</span>
+                                            <span class="text-xs text-text-muted">{{$finding.Extra.EngineKind}}</span>
+                                        </div>
+                                        <pre class="text-sm overflow-x-auto p-4"><code class="language-{{getLanguageFromPath $finding.Path}}">{{$finding.Extra.Lines}}</code></pre>
+                                    </div>
+                                </div>
+                                {{end}}
+
+                                {{if $finding.Extra.Metadata.Remediation}}
+                                <!-- Remediation -->
+                                <div class="bg-gradient-to-r from-red-primary/10 to-accent-orange/10 border border-red-primary/30 rounded-lg p-4 mb-4">
+                                    <h4 class="text-sm font-medium text-red-primary mb-2 flex items-center">
+                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                                        </svg>
+                                        How to Fix
+                                    </h4>
+                                    <p class="text-sm text-text-secondary leading-relaxed">{{$finding.Extra.Metadata.Remediation}}</p>
+                                </div>
+                                {{end}}
+
+                                {{if $finding.Extra.Metadata.Refs}}
+                                <!-- References -->
+                                <div>
+                                    <h4 class="text-sm font-medium text-text-secondary mb-3 flex items-center">
+                                        <svg class="w-4 h-4 mr-2 text-accent-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                                        </svg>
+                                        References
+                                    </h4>
+                                    <div class="flex flex-wrap gap-2">
+                                        {{range $finding.Extra.Metadata.Refs}}
+                                        <a href="{{.}}" target="_blank" class="text-xs bg-gray-700 hover:bg-gray-600 border border-gray-600 rounded-lg px-3 py-2 text-accent-blue hover:text-white transition-colors inline-flex items-center">
+                                            {{.}}
+                                            <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                                            </svg>
+                                        </a>
+                                        {{end}}
+                                    </div>
+                                </div>
+                                {{end}}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {{end}}
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-card-bg border-t border-card-border px-6 py-6 mt-12">
+        <div class="max-w-7xl mx-auto text-center">
+            <div class="flex items-center justify-center space-x-2 mb-2">
+                <div class="w-6 h-6 bg-gradient-to-br from-red-primary to-red-secondary rounded flex items-center justify-center">
+                    <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 1L5 6v4a8.966 8.966 0 006 8.484A8.966 8.966 0 0017 10V6l-5-5H10z" clip-rule="evenodd"/>
+                    </svg>
+                </div>
+                <span class="font-semibold text-text-primary">FlutterScan</span>
+            </div>
+            <p class="text-sm text-text-muted">{{len .Results}} vulnerabilities found across {{len .Paths.Scanned}} files</p>
+        </div>
+    </footer>
+
+    <script>
+        let allVulnerabilities = [];
+        let filteredCount = {{len .Results}};
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeFilters();
+            populateFilterOptions();
+        });
+
+        function initializeFilters() {
+            const vulnerabilityItems = document.querySelectorAll('.vulnerability-item');
+            allVulnerabilities = Array.from(vulnerabilityItems);
+        }
+
+        function populateFilterOptions() {
+            const categories = new Set();
+            const fileTypes = new Set();
+
+            allVulnerabilities.forEach(item => {
+                const category = item.dataset.category;
+                const fileType = item.dataset.fileType;
+                console.log(category,fileType)
+                
+                if (category && category !== 'undefined') categories.add(category);
+                if (fileType && fileType !== 'undefined') fileTypes.add(fileType);
+            });
+
+            const categoryFilter = document.getElementById('categoryFilter');
+            categories.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category;
+                option.textContent = category;
+                categoryFilter.appendChild(option);
+            });
+
+            // Populate file type filter
+            const fileTypeFilter = document.getElementById('fileTypeFilter');
+            fileTypes.forEach(fileType => {
+                const option = document.createElement('option');
+                option.value = fileType;
+                option.textContent = fileType.toUpperCase();
+                fileTypeFilter.appendChild(option);
+            });
+        }
+
+        // Apply all filters
+        function applyFilters() {
+            const severityFilter = document.getElementById('severityFilter').value;
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            const fileTypeFilter = document.getElementById('fileTypeFilter').value;
+            const searchFilter = document.getElementById('searchFilter').value.toLowerCase();
+
+            let visibleCount = 0;
+
+            allVulnerabilities.forEach(item => {
+                let visible = true;
+
+                // Severity filter
+                if (severityFilter && item.dataset.severity !== severityFilter) {
+                    visible = false;
+                }
+
+                // Category filter
+                if (categoryFilter && item.dataset.category !== categoryFilter) {
+                    visible = false;
+                }
+
+                if (fileTypeFilter && item.dataset.fileType !== fileTypeFilter) {
+                    visible = false;
+                }
+
+                if (searchFilter && !item.dataset.searchTerms.includes(searchFilter)) {
+                    visible = false;
+                }
+
+                if (visible) {
+                    item.style.display = 'block';
+                    visibleCount++;
+                } else {
+                    item.style.display = 'none';
+                    item.classList.remove('dropdown-open');
+                }
+            });
+
+            document.getElementById('filteredCount').textContent = visibleCount;
+            filteredCount = visibleCount;
+
+            showEmptyState(visibleCount === 0);
+        }
+
+        function quickFilter(type) {
+            clearAllFilters();
+
+            switch(type) {
+                case 'critical':
+                    document.getElementById('severityFilter').value = 'critical';
+                    break;
+                case 'high-critical':
+                    let visibleCount = 0;
+                    allVulnerabilities.forEach(item => {
+                        const severity = item.dataset.severity;
+                        const visible = severity === 'critical' || severity === 'high';
+                        item.style.display = visible ? 'block' : 'none';
+                        if (visible) visibleCount++;
+                        else item.classList.remove('dropdown-open');
+                    });
+                    document.getElementById('filteredCount').textContent = visibleCount;
+                    showEmptyState(visibleCount === 0);
+                    return;
+                case 'has-cvss':
+                    let cvssCount = 0;
+                    allVulnerabilities.forEach(item => {
+                        const visible = item.dataset.cvss !== "";
+                        item.style.display = visible ? 'block' : 'none';
+                        if (visible) cvssCount++;
+                        else item.classList.remove('dropdown-open');
+                    });
+                    document.getElementById('filteredCount').textContent = cvssCount;
+                    showEmptyState(cvssCount === 0);
+                    return;
+                case 'dart-files':
+                    document.getElementById('fileTypeFilter').value = 'dart';
+                    break;
+                case 'has-remediation':
+                    let remediationCount = 0;
+                    allVulnerabilities.forEach(item => {
+                        const visible = item.dataset.remediation !== "";
+                        item.style.display = visible ? 'block' : 'none';
+                        if (visible) remediationCount++;
+                        else item.classList.remove('dropdown-open');
+                    });
+                    document.getElementById('filteredCount').textContent = remediationCount;
+                    showEmptyState(remediationCount === 0);
+                    return;
+            }
+
+            applyFilters();
+        }
+
+        // Clear all filters
+        function clearAllFilters() {
+            document.getElementById('severityFilter').value = '';
+            document.getElementById('categoryFilter').value = '';
+            document.getElementById('fileTypeFilter').value = '';
+            document.getElementById('searchFilter').value = '';
+            
+            allVulnerabilities.forEach(item => {
+                item.style.display = 'block';
+            });
+            
+            document.getElementById('filteredCount').textContent = allVulnerabilities.length;
+            showEmptyState(false);
+        }
+
+        function showEmptyState(show) {
+            let emptyState = document.getElementById('emptyState');
+            
+            if (show && !emptyState) {
+                emptyState = document.createElement('div');
+                emptyState.id = 'emptyState';
+                emptyState.className = 'p-12 text-center';
+                emptyState.innerHTML = `
+                    <div class="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-medium text-text-secondary mb-2">No vulnerabilities found</h3>
+                    <p class="text-text-muted">Try adjusting your filters or search terms</p>
+                    <button onclick="clearAllFilters()" class="mt-4 px-4 py-2 bg-red-primary hover:bg-red-secondary text-white rounded-lg text-sm transition-colors">
+                        Clear Filters
+                    </button>
+                `;
+                document.getElementById('vulnerabilityList').appendChild(emptyState);
+            } else if (!show && emptyState) {
+                emptyState.remove();
+            }
+        }
+
+        function toggleDropdown(index) {
+            const item = document.querySelector(`.item-${index}`)
+            item.classList.toggle('dropdown-open');
+        }
+
+        Chart.defaults.color = '#a0a0a0';
+        Chart.defaults.borderColor = '#2a2a2a';
+
+        // Severity Distribution Chart
+        const severityData = {
+            {{$critical := countBySeverity .Results "critical"}}
+            {{$high := countBySeverity .Results "high"}}
+            {{$medium := countBySeverity .Results "medium"}}
+            {{$low := countBySeverity .Results "low"}}
+            {{$info := countBySeverity .Results "info"}}
+            labels: ['Critical', 'High', 'Medium', 'Low', 'Info'],
+            datasets: [{
+                data: [{{$critical}}, {{$high}}, {{$medium}}, {{$low}}, {{$info}}],
+                backgroundColor: [
+                    '#ef4444',
+                    '#f97316', 
+                    '#eab308',
+                    '#22c55e',
+                    '#3b82f6'
+                ],
+                borderWidth: 0
+            }]
+        };
+
+        new Chart(document.getElementById('severityChart'), {
+            type: 'doughnut',
+            data: severityData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true,
+                            color: '#a0a0a0'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Category Distribution Chart
+        const categoryData = {
+            {{$categories := groupByCategory .Results}}
+            labels: [{{range $key, $value := $categories}}'{{$key}}',{{end}}],
+            datasets: [{
+                label: 'Vulnerabilities',
+                data: [{{range $key, $value := $categories}}{{len $value}},{{end}}],
+                backgroundColor: '#ef4444',
+                borderColor: '#dc2626',
+                borderWidth: 0
+            }]
+        };
+
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'bar',
+            data: categoryData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#2a2a2a'
+                        },
+                        ticks: {
+                            precision: 0,
+                            color: '#a0a0a0'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#a0a0a0'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Initialize syntax highlighting
+        Prism.highlightAll();
+    </script>
+</body>
+</html>

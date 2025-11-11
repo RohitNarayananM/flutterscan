@@ -1,0 +1,482 @@
+# Flutter Security Scanner - Security Rules Configuration
+# This file defines all security rules, their metadata, and scanning parameters
+
+version: "1.0"
+last_updated: "2024-01-01"
+
+android:
+  permissions:
+    dangerous_permissions:
+      - name: "android.permission.WRITE_EXTERNAL_STORAGE"
+        description: "Allows writing to external storage"
+        risk_level: "medium"
+        cvss_score: 4.3
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+          - "https://owasp.org/www-project-mobile-top-10/2016-risks/m2-insecure-data-storage"
+        remediation: "Use scoped storage or request permission at runtime"
+
+      - name: "android.permission.READ_EXTERNAL_STORAGE"
+        description: "Allows reading from external storage"
+        risk_level: "medium"
+        cvss_score: 4.3
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+        remediation: "Use scoped storage or request permission at runtime"
+
+      - name: "android.permission.CAMERA"
+        description: "Allows access to camera hardware"
+        risk_level: "high"
+        cvss_score: 6.5
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+          - "https://owasp.org/www-project-mobile-top-10/2016-risks/m2-insecure-data-storage"
+        remediation: "Request permission at runtime and explain usage to user"
+
+      - name: "android.permission.RECORD_AUDIO"
+        description: "Allows recording audio"
+        risk_level: "high"
+        cvss_score: 6.5
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+        remediation: "Request permission at runtime and implement audio encryption"
+
+      - name: "android.permission.ACCESS_FINE_LOCATION"
+        description: "Allows precise location access"
+        risk_level: "high"
+        cvss_score: 7.2
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+          - "https://owasp.org/www-project-mobile-top-10/2016-risks/m2-insecure-data-storage"
+        remediation: "Request permission at runtime and minimize location data retention"
+
+      - name: "android.permission.ACCESS_COARSE_LOCATION"
+        description: "Allows approximate location access"
+        risk_level: "medium"
+        cvss_score: 5.8
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+        remediation: "Request permission at runtime and use coarse location when possible"
+
+      - name: "android.permission.READ_CONTACTS"
+        description: "Allows reading user contacts"
+        risk_level: "high"
+        cvss_score: 6.8
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+        remediation: "Request permission at runtime and encrypt contact data"
+
+      - name: "android.permission.WRITE_CONTACTS"
+        description: "Allows modifying user contacts"
+        risk_level: "high"
+        cvss_score: 7.1
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+        remediation: "Request permission at runtime and validate contact data"
+
+      - name: "android.permission.READ_SMS"
+        description: "Allows reading SMS messages"
+        risk_level: "high"
+        cvss_score: 7.5
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+        remediation: "Use SMS Retriever API instead of direct SMS access"
+
+      - name: "android.permission.SEND_SMS"
+        description: "Allows sending SMS messages"
+        risk_level: "medium"
+        cvss_score: 5.5
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+        remediation: "Request permission at runtime and validate SMS recipients"
+
+      - name: "android.permission.CALL_PHONE"
+        description: "Allows making phone calls"
+        risk_level: "medium"
+        cvss_score: 5.2
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+        remediation: "Request permission at runtime and validate phone numbers"
+
+      - name: "android.permission.READ_PHONE_STATE"
+        description: "Allows reading phone state and identity"
+        risk_level: "medium"
+        cvss_score: 4.9
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+        remediation: "Avoid accessing device identifiers when possible"
+
+      - name: "android.permission.WRITE_CALENDAR"
+        description: "Allows writing to user calendar"
+        risk_level: "medium"
+        cvss_score: 4.7
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+        remediation: "Request permission at runtime and encrypt calendar data"
+
+      - name: "android.permission.READ_CALENDAR"
+        description: "Allows reading user calendar"
+        risk_level: "medium"
+        cvss_score: 4.7
+        cwe_id: "CWE-200"
+        references:
+          - "https://developer.android.com/guide/topics/permissions/overview"
+        remediation: "Request permission at runtime and encrypt calendar data"
+
+  components:
+    exported_activity:
+      id: "android-exported-activity"
+      title: "Exported Activity Without Intent Filter"
+      description: "Activity is exported and accessible to other apps"
+      severity: "warning"
+      confidence: "high"
+      impact: "medium"
+      category: "security"
+      subcategory: "component-exposure"
+      technology: "android"
+      cvss_score: 5.3
+      cwe_id: "CWE-200"
+      owasp: "M6: Insecure Authorization"
+      references:
+        - "https://developer.android.com/guide/components/activities"
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m6-insecure-authorization"
+      remediation: "Add permission checks or set android:exported='false'"
+
+    exported_service:
+      id: "android-exported-service"
+      title: "Exported Service"
+      description: "Service is exported and accessible to other apps"
+      severity: "warning"
+      confidence: "high"
+      impact: "medium"
+      category: "security"
+      subcategory: "component-exposure"
+      technology: "android"
+      cvss_score: 6.1
+      cwe_id: "CWE-200"
+      owasp: "M6: Insecure Authorization"
+      references:
+        - "https://developer.android.com/guide/components/services"
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m6-insecure-authorization"
+      remediation: "Add permission checks or set android:exported='false'"
+
+    exported_receiver:
+      id: "android-exported-receiver"
+      title: "Exported Broadcast Receiver"
+      description: "Broadcast receiver is exported and accessible to other apps"
+      severity: "warning"
+      confidence: "high"
+      impact: "medium"
+      category: "security"
+      subcategory: "component-exposure"
+      technology: "android"
+      cvss_score: 5.8
+      cwe_id: "CWE-200"
+      owasp: "M6: Insecure Authorization"
+      references:
+        - "https://developer.android.com/guide/components/broadcasts"
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m6-insecure-authorization"
+      remediation: "Add permission checks or set android:exported='false'"
+
+    exported_provider:
+      id: "android-exported-provider"
+      title: "Exported Content Provider"
+      description: "Content provider is exported and accessible to other apps"
+      severity: "error"
+      confidence: "high"
+      impact: "high"
+      category: "security"
+      subcategory: "component-exposure"
+      technology: "android"
+      cvss_score: 7.5
+      cwe_id: "CWE-200"
+      owasp: "M6: Insecure Authorization"
+      references:
+        - "https://developer.android.com/guide/topics/providers/content-providers"
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m6-insecure-authorization"
+      remediation: "Add proper permissions and input validation"
+
+  configuration:
+    debug_enabled:
+      id: "android-debug-enabled"
+      title: "Debug Mode Enabled"
+      description: "Debug mode is enabled which can expose sensitive information"
+      severity: "error"
+      confidence: "high"
+      impact: "high"
+      category: "security"
+      subcategory: "configuration"
+      technology: "android"
+      cvss_score: 6.8
+      cwe_id: "CWE-489"
+      owasp: "M7: Client Code Quality"
+      references:
+        - "https://developer.android.com/guide/topics/manifest/application-element#debug"
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m7-client-code-quality"
+      remediation: "Set android:debuggable='false' in production builds"
+
+    allow_backup:
+      id: "android-allow-backup"
+      title: "Backup Allowed"
+      description: "Application backup is enabled which may expose sensitive data"
+      severity: "warning"
+      confidence: "high"
+      impact: "medium"
+      category: "security"
+      subcategory: "configuration"
+      technology: "android"
+      cvss_score: 4.9
+      cwe_id: "CWE-200"
+      owasp: "M2: Insecure Data Storage"
+      references:
+        - "https://developer.android.com/guide/topics/manifest/application-element#allowbackup"
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m2-insecure-data-storage"
+      remediation: "Set android:allowBackup='false' or implement custom backup rules"
+
+    cleartext_traffic:
+      id: "android-cleartext-traffic"
+      title: "Cleartext Traffic Allowed"
+      description: "Cleartext HTTP traffic is allowed which can expose data in transit"
+      severity: "error"
+      confidence: "high"
+      impact: "high"
+      category: "security"
+      subcategory: "network-security"
+      technology: "android"
+      cvss_score: 7.4
+      cwe_id: "CWE-319"
+      owasp: "M4: Insecure Communication"
+      references:
+        - "https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic"
+        - "https://developer.android.com/training/articles/security-ssl"
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m4-insecure-communication"
+      remediation: "Set android:usesCleartextTraffic='false' and use HTTPS only"
+
+flutter:
+  hardcoded_secrets:
+    api_key:
+      id: "flutter-hardcoded-api-key"
+      title: "Hardcoded API Key"
+      description: "Hardcoded API key detected in source code"
+      severity: "error"
+      confidence: "high"
+      impact: "high"
+      category: "security"
+      subcategory: "secrets"
+      technology: "flutter"
+      cvss_score: 8.2
+      cwe_id: "CWE-798"
+      owasp: "M9: Reverse Engineering"
+      references:
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m9-reverse-engineering"
+        - "https://flutter.dev/docs/deployment/obfuscate"
+      remediation: "Use environment variables or secure key management"
+
+    password:
+      id: "flutter-hardcoded-password"
+      title: "Hardcoded Password"
+      description: "Hardcoded password detected in source code"
+      severity: "error"
+      confidence: "high"
+      impact: "high"
+      category: "security"
+      subcategory: "secrets"
+      technology: "flutter"
+      cvss_score: 8.5
+      cwe_id: "CWE-798"
+      owasp: "M9: Reverse Engineering"
+      references:
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m9-reverse-engineering"
+      remediation: "Use secure credential storage or authentication services"
+
+    private_key:
+      id: "flutter-hardcoded-private-key"
+      title: "Hardcoded Private Key"
+      description: "Hardcoded private key detected in source code"
+      severity: "error"
+      confidence: "high"
+      impact: "critical"
+      category: "security"
+      subcategory: "secrets"
+      technology: "flutter"
+      cvss_score: 9.1
+      cwe_id: "CWE-798"
+      owasp: "M9: Reverse Engineering"
+      references:
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m9-reverse-engineering"
+      remediation: "Use secure key storage and key derivation functions"
+
+  crypto:
+    weak_encryption:
+      id: "flutter-weak-encryption"
+      title: "Weak Encryption Algorithm"
+      description: "Weak or deprecated encryption algorithm detected"
+      severity: "warning"
+      confidence: "high"
+      impact: "medium"
+      category: "security"
+      subcategory: "cryptography"
+      technology: "flutter"
+      cvss_score: 5.9
+      cwe_id: "CWE-327"
+      owasp: "M5: Insufficient Cryptography"
+      references:
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m5-insufficient-cryptography"
+        - "https://pub.dev/packages/crypto"
+      remediation: "Use strong encryption algorithms like AES-256 or ChaCha20"
+
+    hardcoded_crypto_key:
+      id: "flutter-hardcoded-crypto-key"
+      title: "Hardcoded Cryptographic Key"
+      description: "Hardcoded cryptographic key detected"
+      severity: "error"
+      confidence: "high"
+      impact: "high"
+      category: "security"
+      subcategory: "cryptography"
+      technology: "flutter"
+      cvss_score: 7.8
+      cwe_id: "CWE-321"
+      owasp: "M5: Insufficient Cryptography"
+      references:
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m5-insufficient-cryptography"
+      remediation: "Generate keys dynamically or use secure key derivation"
+
+configuration:
+  yaml_secrets:
+    api_key:
+      id: "config-yaml-hardcoded-api-key"
+      title: "Hardcoded API Key in Configuration"
+      description: "Hardcoded API key detected in YAML configuration"
+      severity: "error"
+      confidence: "high"
+      impact: "high"
+      category: "security"
+      subcategory: "configuration-secrets"
+      technology: "configuration"
+      cvss_score: 7.9
+      cwe_id: "CWE-798"
+      owasp: "M2: Insecure Data Storage"
+      references:
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m2-insecure-data-storage"
+      remediation: "Use environment variables or encrypted configuration"
+
+    password:
+      id: "config-yaml-hardcoded-password"
+      title: "Hardcoded Password in Configuration"
+      description: "Hardcoded password detected in YAML configuration"
+      severity: "error"
+      confidence: "high"
+      impact: "high"
+      category: "security"
+      subcategory: "configuration-secrets"
+      technology: "yaml"
+      cvss_score: 8.1
+      cwe_id: "CWE-798"
+      owasp: "M2: Insecure Data Storage"
+      references:
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m2-insecure-data-storage"
+      remediation: "Use secure credential management systems"
+
+    database_url:
+      id: "config-database-connection-string"
+      title: "Database Connection String"
+      description: "Database connection string with credentials detected"
+      severity: "warning"
+      confidence: "medium"
+      impact: "medium"
+      category: "security"
+      subcategory: "configuration-secrets"
+      technology: "database"
+      cvss_score: 6.7
+      cwe_id: "CWE-798"
+      owasp: "M2: Insecure Data Storage"
+      references:
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m2-insecure-data-storage"
+      remediation: "Use environment variables for database credentials"
+
+network:
+  insecure_protocols:
+    http_url:
+      id: "network-insecure-http"
+      title: "Insecure HTTP URL"
+      description: "HTTP URL detected - should use HTTPS for security"
+      severity: "warning"
+      confidence: "medium"
+      impact: "medium"
+      category: "security"
+      subcategory: "network"
+      technology: "network"
+      cvss_score: 5.4
+      cwe_id: "CWE-319"
+      owasp: "M4: Insecure Communication"
+      references:
+        - "https://owasp.org/www-project-mobile-top-10/2016-risks/m4-insecure-communication"
+      remediation: "Use HTTPS URLs instead of HTTP"
+
+rule_mappings:
+  "flutter-rules.yaml-hardcoded-api-key": "config-yaml-hardcoded-api-key"
+  "flutter-rules.yaml-hardcoded-password": "config-yaml-hardcoded-password"
+  "android-dangerous-permission": "android-dangerous-permission"
+
+severity_levels:
+  error:
+    display_name: "High"
+    color: "red"
+    priority: 1
+    icon: "🚨"
+
+  warning:
+    display_name: "Medium"
+    color: "yellow"
+    priority: 2
+    icon: "⚠️"
+
+  info:
+    display_name: "Low"
+    color: "blue"
+    priority: 3
+    icon: "📝"
+
+impact_levels:
+  critical:
+    score: 4
+    description: "Critical security vulnerability that could lead to complete system compromise"
+
+  high:
+    score: 3
+    description: "High impact vulnerability that could lead to significant data exposure"
+
+  medium:
+    score: 2
+    description: "Medium impact vulnerability with limited scope"
+
+  low:
+    score: 1
+    description: "Low impact vulnerability with minimal risk"
+
+confidence_levels:
+  high:
+    score: 3
+    description: "High confidence - very likely to be a real security issue"
+
+  medium:
+    score: 2
+    description: "Medium confidence - likely to be a security issue but may have false positives"
+
+  low:
+    score: 1
+    description: "Low confidence - potential security issue requiring manual review"

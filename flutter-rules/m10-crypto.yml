@@ -1,0 +1,136 @@
+rules:
+  - id: insecure-aes-ecb
+    pattern: AESMode.ECB
+    languages: [dart]
+    message: "❌ AES in ECB mode is insecure due to pattern leakage. Use GCM instead."
+    severity: HIGH
+    metadata:
+      category: security
+      technology: dart
+      owasp: "M5-Insecure-Cryptography"
+      confidence: HIGH
+      impact: HIGH
+      likelihood: MEDIUM
+      cwe_id: "CWE-327"
+      remediation: "Use a secure cryptographic mode like GCM. Avoid ECB as it's vulnerable to pattern analysis."
+      references:
+        - https://owasp.org/www-project-mobile-top-10/2016-risks/m5-insecure-cryptography
+
+  - id: weak-aes-key-size
+    pattern: new Key.fromUtf8("...")
+    languages: [dart]
+    message: "⚠️ Potential hardcoded AES key. Avoid weak or static keys."
+    severity: HIGH
+    metadata:
+      category: security
+      technology: dart
+      owasp: "M5-Insecure-Cryptography"
+      confidence: MEDIUM
+      impact: HIGH
+      likelihood: HIGH
+      cwe_id: "CWE-321"
+      remediation: "Do not hardcode cryptographic keys. Store them securely, for example in a hardware-backed keystore. Use a key management system."
+      references:
+        - https://cwe.mitre.org/data/definitions/321.html
+
+  - id: insecure-random
+    pattern: new Random()
+    languages: [dart]
+    message: "⚠️ Insecure randomness detected. Use `Random.secure()` or crypto libraries with CSPRNG."
+    severity: CRITICAL
+    metadata:
+      category: security
+      technology: dart
+      owasp: "M5-Insecure-Cryptography"
+      confidence: HIGH
+      impact: HIGH
+      likelihood: HIGH
+      cwe_id: "CWE-338"
+      remediation: "For security-sensitive applications, use a cryptographically secure pseudo-random number generator (CSPRNG). In Dart, use `Random.secure()`."
+      references:
+        - https://cwe.mitre.org/data/definitions/338.html
+
+  - id: insecure-hash-sha1
+    pattern: sha1.convert(...)
+    languages: [dart]
+    message: "❌ SHA-1 is deprecated due to collision attacks. Use SHA-256 or stronger."
+    severity: MEDIUM
+    metadata:
+      category: security
+      technology: dart
+      owasp: "M5-Insecure-Cryptography"
+      confidence: HIGH
+      impact: MEDIUM
+      likelihood: HIGH
+      cwe_id: "CWE-327"
+      remediation: "SHA-1 is cryptographically broken. Replace it with a stronger hash function like SHA-256 or SHA-3."
+      references:
+        - https://cwe.mitre.org/data/definitions/327.html
+
+  - id: insecure-hash-md5
+    pattern: md5.convert(...)
+    languages: [dart]
+    message: "❌ MD5 is broken and insecure. Use SHA-2 family instead."
+    severity: CRITICAL
+    metadata:
+      category: security
+      technology: dart
+      owasp: "M5-Insecure-Cryptography"
+      confidence: HIGH
+      impact: HIGH
+      likelihood: HIGH
+      cwe_id: "CWE-327"
+      remediation: "MD5 is cryptographically broken and should not be used for security purposes. Use a stronger hash function like SHA-256 or SHA-3."
+      references:
+        - https://cwe.mitre.org/data/definitions/327.html
+
+  - id: static-iv
+    pattern: IV.fromUtf8("...")
+    languages: [dart]
+    message: "❌ Static IV used. Always use a new, random IV for each encryption."
+    severity: HIGH
+    metadata:
+      category: security
+      technology: dart
+      owasp: "M5-Insecure-Cryptography"
+      confidence: MEDIUM
+      impact: HIGH
+      likelihood: MEDIUM
+      cwe_id: "CWE-329"
+      remediation: "Initialization Vectors (IVs) must be random and unpredictable for each encryption operation. Generate a new, cryptographically random IV for every encryption."
+      references:
+        - https://cwe.mitre.org/data/definitions/329.html
+
+  - id: rsa-without-oaep
+    pattern: RSAEngine()
+    languages: [dart]
+    message: "⚠️ RSA without OAEP padding is insecure. Use OAEP for secure encryption."
+    severity: LOW
+    metadata:
+      category: security
+      technology: dart
+      owasp: "M5-Insecure-Cryptography"
+      confidence: LOW
+      impact: HIGH
+      likelihood: LOW
+      cwe_id: "CWE-780"
+      remediation: "When using RSA for encryption, always use Optimal Asymmetric Encryption Padding (OAEP). Raw/textbook RSA is insecure."
+      references:
+        - https://cwe.mitre.org/data/definitions/780.html
+
+  - id: ssl-v3
+    pattern: SecurityContext.withTrustedRoots().useOnlySSLv3(...)
+    languages: [dart]
+    message: "❌ SSLv3 is deprecated and vulnerable to POODLE attacks. Use TLS 1.2+."
+    severity: HIGH
+    metadata:
+      category: security
+      technology: dart
+      owasp: "M6-Insecure-Communication"
+      confidence: HIGH
+      impact: HIGH
+      likelihood: MEDIUM
+      cwe_id: "CWE-326"
+      remediation: "SSLv3 is obsolete and insecure. Configure your application to use modern and secure versions of TLS, such as TLS 1.2 or TLS 1.3."
+      references:
+        - https://www.owasp.org/index.php/Poodle

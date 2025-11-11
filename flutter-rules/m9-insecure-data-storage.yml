@@ -1,0 +1,21 @@
+rules:
+  - id: insecure-pubspec-dependency
+    pattern-regex: '^\s*encrypt_shared_preferences\s*:.*$'
+    languages: [generic]
+    paths:
+      include:
+        - pubspec.yaml
+    message: ❌ Insecure dependency ''encrypt_shared_preferences'' detected in pubspec.yaml. Use ''flutter_secure_storage'' instead.
+    severity: HIGH
+    metadata:
+      category: security
+      technology: flutter
+      owasp: M9-Insecure-Data-Storage
+      confidence: HIGH
+      impact: HIGH
+      likelihood: MEDIUM
+      cwe_id: "CWE-922"
+      remediation: "The ''encrypt_shared_preferences'' package is not secure. Replace it with ''flutter_secure_storage'' for secure data storage on device."
+      references:
+        - https://owasp.org/www-project-mobile-top-10/
+        - https://pub.dev/packages/flutter_secure_storage
